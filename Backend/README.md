@@ -100,6 +100,7 @@ Capas del proyecto:
 
 ### Formato de respuesta
 
+
 Las respuestas exitosas usan un sobre JSON:
 
 ```json
