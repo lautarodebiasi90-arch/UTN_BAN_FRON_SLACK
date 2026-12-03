@@ -1,8 +1,8 @@
 import ENVIRONMENT from "../config/environment.config.js"
-import mailer_transporter from "../config/mailer.config.js"
 import user_repository from "../repositories/user.repository.js"
 import { compareHash, generateHash } from "../utils/bcrypt.util.js"
 import ServerError from "../utils/error.util.js"
+import { sendVerificationEmail } from "../utils/verificationEmail.util.js"
 import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
 
@@ -52,33 +52,8 @@ export async function register(request, response) {
 
     await user_repository.create(username, email, password_hash)
 
-
-    const verify_email_token = jwt.sign(
-        {
-            email: email
-        },
-        ENVIRONMENT.JWT_SECRET_KEY,
-        {
-            expiresIn: '7d' // -> expira en 7 dias
-        }
-    )
-
-    await mailer_transporter.sendMail(
-        {
-            to: email,
-            from: ENVIRONMENT.GMAIL_USER,
-            subject: "Verifica tu cuenta",
-            html: `
-                <body>
-                    <h1>Bienvenido a nuestra plataforma</h1>
-                    <p>Necesitamos verificar este correo electronico</p>
-                    <a href='${ENVIRONMENT.URL_BACKEND}/api/auth/verify-email/${verify_email_token}'>
-                    Click aqui para verifcar tu cuenta
-                    </a>
-                </body>
-            `
-        }
-    )
+    //El correo de verificacion se envia directamente a la casilla del usuario
+    await sendVerificationEmail(email)
 
     return response.status(201).send({
         ok: true,
@@ -227,6 +202,50 @@ export async function verifyEmail (request, response){
             ok: true, 
             status: 200,
             message: 'Usuario verificado exitosamente'
+        }
+    )
+}
+
+
+export async function resendVerificationEmail(request, response) {
+    const { email } = request.body
+
+    if (!email || typeof email !== 'string') {
+        throw new ServerError(
+            'Email is required',
+            400
+        )
+    }
+
+    if (!(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+        throw new ServerError(
+            'Email is incorrect',
+            400
+        )
+    }
+
+    const user_found = await user_repository.getByEmail(email)
+
+    if (!user_found) {
+        throw new ServerError('Usuario no encontrado', 404)
+    }
+
+    if (!user_found.activo) {
+        throw new ServerError('Usuario esta desactivado de la plataforma, contactate con soporte si consideras que esto es un error', 403)
+    }
+
+    if (user_found.email_verificado) {
+        throw new ServerError('Ya estas verificado', 400)
+    }
+
+    //Se genera un nuevo token y se envia el correo directamente al usuario
+    await sendVerificationEmail(user_found.email)
+
+    return response.status(200).send(
+        {
+            ok: true,
+            status: 200,
+            message: 'Correo de verificacion reenviado exitosamente'
         }
     )
 }

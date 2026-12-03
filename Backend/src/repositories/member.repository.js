@@ -4,6 +4,11 @@ import jwt from 'jsonwebtoken'
 import ENVIRONMENT from "../config/environment.config.js"
 import mailer_transporter from "../config/mailer.config.js"
 import ServerError from "../utils/error.util.js"
+import {
+    buildInvitationEmailHtml,
+    buildInvitationEmailSubject,
+    buildInvitationEmailText
+} from "../utils/invitationEmail.util.js"
 
 class MemberRepository {
     async create(userId, workspaceId, role) {
@@ -48,15 +53,21 @@ class MemberRepository {
             'nombre fecha_creacion'
         )
 
-       return result.map((membership) => {
-            return {
-                member_id: membership._id,
-                member_role: membership.rol,
-                workspace_id: membership.fk_id_espacio_trabajo._id,
-                workspace_name: membership.fk_id_espacio_trabajo.nombre,
-                workspace_fecha_creacion: membership.fk_id_espacio_trabajo.fecha_creacion
-            }
-        })
+       /*
+       Si un workspace fue eliminado pero la membresia quedo huerfana, populate devuelve null.
+       La descartamos para que un dato inconsistente no haga fallar todo el listado.
+       */
+       return result
+            .filter((membership) => membership.fk_id_espacio_trabajo)
+            .map((membership) => {
+                return {
+                    member_id: membership._id,
+                    member_role: membership.rol,
+                    workspace_id: membership.fk_id_espacio_trabajo._id,
+                    workspace_name: membership.fk_id_espacio_trabajo.nombre,
+                    workspace_fecha_creacion: membership.fk_id_espacio_trabajo.fecha_creacion
+                }
+            })
     }
 
 
@@ -88,7 +99,7 @@ class MemberRepository {
         El link usa un token JWT (member_id + workspace_id) con expiracion de 7 dias
         Ese link hace un GET hacia /api/workspaces/:workspace_id/members/accept-invite/:invitation_token
     */
-    async inviteMember(workspace_id, email, role){
+    async inviteMember(workspace_id, email, role, { inviter_name, workspace_name } = {}){
 
         if (!email) {
             throw new ServerError('Email is required', 400)
@@ -131,20 +142,26 @@ class MemberRepository {
             }
         )
 
+        const invitation_url = `${ENVIRONMENT.URL_BACKEND}/api/workspaces/${workspace_id}/members/accept-invite/${invitation_token}`
+
         await mailer_transporter.sendMail(
             {
                 to: email,
                 from: ENVIRONMENT.GMAIL_USER,
-                subject: "Te invitaron a un espacio de trabajo",
-                html: `
-                    <body>
-                        <h1>Te invitaron a un espacio de trabajo</h1>
-                        <p>Fuiste invitado con el rol '${rol_final}'. Tienes 7 dias para aceptar la invitacion</p>
-                        <a href='${ENVIRONMENT.URL_BACKEND}/api/workspaces/${workspace_id}/members/accept-invite/${invitation_token}'>
-                        Click aqui para aceptar la invitacion
-                        </a>
-                    </body>
-                `
+                subject: buildInvitationEmailSubject({ inviter_name, workspace_name }),
+                text: buildInvitationEmailText({
+                    workspace_name,
+                    inviter_name,
+                    role: rol_final,
+                    invitation_url
+                }),
+                html: buildInvitationEmailHtml({
+                    workspace_name,
+                    inviter_name,
+                    role: rol_final,
+                    invitation_url,
+                    recipient_email: email
+                })
             }
         )
 

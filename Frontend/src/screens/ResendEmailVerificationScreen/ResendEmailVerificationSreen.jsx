@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import useForm from '../../hooks/useForm'
 import useRequest from '../../hooks/useRequest'
 import { resendEmailVerification } from '../../services/authService'
+import { getEmailInboxUrl } from '../../utils/emailProviders'
 import TextField from '../../Components/Form/TextField'
 import FormButton from '../../Components/Form/FormButton'
 import Alert from '../../Components/Alert/Alert'
@@ -19,9 +20,17 @@ function ResendEmailVerificationScreen() {
 
   async function handleSubmit(event) {
     event.preventDefault()
-    sendRequest(
+    const result = await sendRequest(
       () => resendEmailVerification(formState.email)
     )
+
+    //Si el reenvio salio bien, llevamos al usuario directo a su casilla
+    if (result) {
+      const inbox_url = getEmailInboxUrl(formState.email)
+      if (inbox_url) {
+        window.location.assign(inbox_url)
+      }
+    }
   }
 
   return (

@@ -51,9 +51,11 @@ dentro del campo \`status\` del body. Los errores no controlados responden **500
     ],
 
     tags: [
-        { name: 'Auth', description: 'Registro, login y verificacion de email' },
+        { name: 'Auth', description: 'Registro, login, verificacion y reenvio de email' },
         { name: 'Users', description: 'Consulta de usuarios (NO requiere autenticacion)' },
-        { name: 'Workspaces', description: 'Espacios de trabajo y membresias (requiere autenticacion)' }
+        { name: 'Workspaces', description: 'Espacios de trabajo y membresias (requiere autenticacion)' },
+        { name: 'Channels', description: 'Canales de un espacio de trabajo (requiere autenticacion y membresia)' },
+        { name: 'DirectMessages', description: 'Mensajes directos entre miembros de un workspace' }
     ],
 
     //Esquema de seguridad: Authorization: Bearer <auth_token>
@@ -88,6 +90,13 @@ dentro del campo \`status\` del body. Los errores no controlados responden **500
                 required: true,
                 description: 'ObjectId de MongoDB de la membresia (no del usuario)',
                 schema: { type: 'string', example: '6aabff9a190ff6061955c887' }
+            },
+            channel_id: {
+                name: 'channel_id',
+                in: 'path',
+                required: true,
+                description: 'ObjectId de MongoDB del canal',
+                schema: { type: 'string', example: '6aabff9a190ff6061955c886' }
             },
             verify_email_token: {
                 name: 'verify_email_token',
@@ -177,6 +186,49 @@ dentro del campo \`status\` del body. Los errores no controlados responden **500
                     __v: { type: 'integer', example: 0 }
                 },
                 required: ['_id', 'fk_id_usuario', 'fk_id_espacio_trabajo', 'rol', 'fecha_creacion', 'activo']
+            },
+
+            //Documento "Canal" tal como lo devuelve Mongoose
+            Channel: {
+                type: 'object',
+                properties: {
+                    _id: { type: 'string', example: '6aabff9a190ff6061955c886' },
+                    nombre: { type: 'string', example: 'proyectos-utn', maxLength: 80 },
+                    descripcion: { type: 'string', example: 'Seguimiento de proyectos', maxLength: 1000 },
+                    fk_id_espacio_trabajo: { type: 'string', example: '6aabff9a190ff6061955c888' },
+                    fecha_creacion: { type: 'string', format: 'date-time', example: '2026-11-30T14:00:00.000Z' },
+                    __v: { type: 'integer', example: 0 }
+                },
+                required: ['_id', 'nombre', 'fk_id_espacio_trabajo', 'fecha_creacion']
+            },
+
+            //Documento "DirectMessage" tal como lo devuelve Mongoose (usuario poblado)
+            DirectMessage: {
+                type: 'object',
+                properties: {
+                    _id: { type: 'string', example: '6aabff9a190ff6061955c885' },
+                    content: { type: 'string', example: 'Hola, ¿vemos el proyecto?' },
+                    id_sender: { type: 'string', example: '6aabff9a190ff6061955c889' },
+                    id_receiver: { type: 'string', example: '6aabff9a190ff6061955c890' },
+                    fk_id_espacio_trabajo: { type: 'string', example: '6aabff9a190ff6061955c888' },
+                    createdAt: { type: 'string', format: 'date-time', example: '2026-11-30T15:00:00.000Z' },
+                    updatedAt: { type: 'string', format: 'date-time', example: '2026-11-30T15:00:00.000Z' }
+                },
+                required: ['_id', 'content', 'id_sender', 'id_receiver', 'fk_id_espacio_trabajo']
+            },
+
+            //Resumen de conversación devuelto por GET /direct-messages
+            ConversationSummary: {
+                type: 'object',
+                properties: {
+                    id: { type: 'string', example: '6aabff9a190ff6061955c890' },
+                    name: { type: 'string', example: 'Maria' },
+                    email: { type: 'string', example: 'maria@mail.com' },
+                    last_message: { type: 'string', example: 'Hola, ¿vemos el proyecto?' },
+                    last_message_at: { type: 'string', format: 'date-time' },
+                    total_messages: { type: 'integer', example: 4 }
+                },
+                required: ['id', 'name', 'last_message', 'total_messages']
             },
 
             //Formato de membresia + workspace devuelto por GET /api/workspaces
@@ -452,6 +504,83 @@ No requiere body. Marca \`email_verificado: true\` para el usuario asociado al t
                             }
                         }
                     },
+                    503: { $ref: '#/components/responses/ServiceUnavailable' }
+                }
+            }
+        },
+
+        '/api/auth/resend-verification': {
+            post: {
+                tags: ['Auth'],
+                summary: 'Reenviar el email de verificacion',
+                description: `
+Genera un nuevo token de verificacion (expira en 7 dias) y envia el correo
+directamente a la casilla indicada. No requiere autenticacion.
+
+**Entrada (body JSON):** \`email\` (string requerido).
+                `,
+                requestBody: {
+                    required: true,
+                    content: {
+                        'application/json': {
+                            schema: {
+                                type: 'object',
+                                properties: {
+                                    email: { type: 'string', example: 'pepe@gmail.com' }
+                                },
+                                required: ['email']
+                            }
+                        }
+                    }
+                },
+                responses: {
+                    200: {
+                        description: 'Correo de verificacion reenviado',
+                        content: {
+                            'application/json': {
+                                schema: {
+                                    type: 'object',
+                                    properties: {
+                                        ok: { type: 'boolean', example: true },
+                                        status: { type: 'integer', example: 200 },
+                                        message: { type: 'string', example: 'Correo de verificacion reenviado exitosamente' }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    400: {
+                        description: 'Email faltante, con formato invalido o usuario ya verificado',
+                        content: {
+                            'application/json': {
+                                schema: { $ref: '#/components/schemas/ApiError' },
+                                examples: {
+                                    faltante: { value: { ok: false, status: 400, message: 'Email is required' } },
+                                    formato: { value: { ok: false, status: 400, message: 'Email is incorrect' } },
+                                    ya_verificado: { value: { ok: false, status: 400, message: 'Ya estas verificado' } }
+                                }
+                            }
+                        }
+                    },
+                    403: {
+                        description: 'El usuario esta desactivado de la plataforma',
+                        content: {
+                            'application/json': {
+                                schema: { $ref: '#/components/schemas/ApiError' },
+                                example: { ok: false, status: 403, message: 'Usuario esta desactivado de la plataforma, contactate con soporte si consideras que esto es un error' }
+                            }
+                        }
+                    },
+                    404: {
+                        description: 'No existe un usuario con ese email',
+                        content: {
+                            'application/json': {
+                                schema: { $ref: '#/components/schemas/ApiError' },
+                                example: { ok: false, status: 404, message: 'Usuario no encontrado' }
+                            }
+                        }
+                    },
+                    500: { $ref: '#/components/responses/InternalError' },
                     503: { $ref: '#/components/responses/ServiceUnavailable' }
                 }
             }
@@ -1383,6 +1512,407 @@ Marca la membresia como invitacion aceptada (\`activo: true\`) para el token rec
                             }
                         }
                     },
+                    500: { $ref: '#/components/responses/InternalError' },
+                    503: { $ref: '#/components/responses/ServiceUnavailable' }
+                }
+            }
+        },
+
+        /* ============================================================
+        CHANNELS
+        ============================================================ */
+
+        '/api/workspaces/{workspace_id}/channels': {
+            get: {
+                tags: ['Channels'],
+                summary: 'Obtener los canales del espacio de trabajo',
+                description: `
+Devuelve todos los canales del workspace ordenados por fecha de creacion.
+Requiere token valido y ser miembro del workspace (cualquier rol).
+                `,
+                security: [{ bearerAuth: [] }],
+                parameters: [{ $ref: '#/components/parameters/workspace_id' }],
+                responses: {
+                    200: {
+                        description: 'Canales obtenidos correctamente',
+                        content: {
+                            'application/json': {
+                                schema: {
+                                    type: 'object',
+                                    properties: {
+                                        ok: { type: 'boolean', example: true },
+                                        status: { type: 'integer', example: 200 },
+                                        message: { type: 'string', example: 'Canales obtenidos correctamente' },
+                                        data: {
+                                            type: 'object',
+                                            properties: {
+                                                channels: {
+                                                    type: 'array',
+                                                    items: { $ref: '#/components/schemas/Channel' }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    400: { description: 'Header de auth malformado o workspace_id invalido', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    401: { description: 'Auth token invalido o expirado', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    403: { description: 'El usuario no es miembro del workspace', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    404: { description: 'Workspace no encontrado', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    500: { $ref: '#/components/responses/InternalError' },
+                    503: { $ref: '#/components/responses/ServiceUnavailable' }
+                }
+            },
+            post: {
+                tags: ['Channels'],
+                summary: 'Crear un canal en el espacio de trabajo',
+                description: `
+Crea un canal persistido en MongoDB. Cualquier miembro del workspace puede crear canales.
+
+**Entrada (body JSON):**
+- \`name\` (requerido): se normaliza a minusculas, los espacios se convierten en guiones y se descartan caracteres especiales. Maximo 80 caracteres.
+- \`description\` (opcional): maximo 1000 caracteres.
+
+No se pueden crear dos canales con el mismo nombre (sin distinguir mayusculas) dentro del mismo workspace.
+                `,
+                security: [{ bearerAuth: [] }],
+                parameters: [{ $ref: '#/components/parameters/workspace_id' }],
+                requestBody: {
+                    required: true,
+                    content: {
+                        'application/json': {
+                            schema: {
+                                type: 'object',
+                                properties: {
+                                    name: { type: 'string', example: 'Proyectos UTN', maxLength: 80 },
+                                    description: { type: 'string', example: 'Seguimiento de proyectos', maxLength: 1000 }
+                                },
+                                required: ['name']
+                            }
+                        }
+                    }
+                },
+                responses: {
+                    201: {
+                        description: 'Canal creado correctamente',
+                        content: {
+                            'application/json': {
+                                schema: {
+                                    type: 'object',
+                                    properties: {
+                                        ok: { type: 'boolean', example: true },
+                                        status: { type: 'integer', example: 201 },
+                                        message: { type: 'string', example: 'Canal creado correctamente' },
+                                        data: {
+                                            type: 'object',
+                                            properties: {
+                                                channel_created: { $ref: '#/components/schemas/Channel' }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    400: {
+                        description: 'Datos invalidos (nombre ausente/vacio, longitud excedida, descripcion no texto, header/workspace malformados)',
+                        content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' }, example: { ok: false, status: 400, message: 'El nombre del canal es requerido' } } }
+                    },
+                    401: { description: 'Auth token invalido o expirado', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    403: { description: 'El usuario no es miembro del workspace', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    404: { description: 'Workspace no encontrado', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    409: { description: 'Ya existe un canal con ese nombre en el workspace', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' }, example: { ok: false, status: 409, message: 'Ya existe un canal con ese nombre en este espacio de trabajo' } } } },
+                    500: { $ref: '#/components/responses/InternalError' },
+                    503: { $ref: '#/components/responses/ServiceUnavailable' }
+                }
+            }
+        },
+
+        '/api/workspaces/{workspace_id}/channels/{channel_id}': {
+            put: {
+                tags: ['Channels'],
+                summary: 'Actualizar nombre y/o descripcion de un canal',
+                description: `
+Actualizacion parcial: los campos que no se envian conservan su valor. Cualquier miembro puede editar un canal.
+                `,
+                security: [{ bearerAuth: [] }],
+                parameters: [
+                    { $ref: '#/components/parameters/workspace_id' },
+                    { $ref: '#/components/parameters/channel_id' }
+                ],
+                requestBody: {
+                    required: true,
+                    content: {
+                        'application/json': {
+                            schema: {
+                                type: 'object',
+                                properties: {
+                                    name: { type: 'string', example: 'Nuevo nombre', maxLength: 80 },
+                                    description: { type: 'string', example: 'Nueva descripcion', maxLength: 1000 }
+                                }
+                            }
+                        }
+                    }
+                },
+                responses: {
+                    200: {
+                        description: 'Canal actualizado correctamente',
+                        content: {
+                            'application/json': {
+                                schema: {
+                                    type: 'object',
+                                    properties: {
+                                        ok: { type: 'boolean', example: true },
+                                        status: { type: 'integer', example: 200 },
+                                        message: { type: 'string', example: 'Canal actualizado correctamente' },
+                                        data: {
+                                            type: 'object',
+                                            properties: {
+                                                channel_updated: { $ref: '#/components/schemas/Channel' }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    400: { description: 'Datos invalidos (channel_id invalido, nombre/descripcion invalidos)', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    401: { description: 'Auth token invalido o expirado', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    403: { description: 'El usuario no es miembro del workspace', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    404: { description: 'Canal o workspace no encontrado', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    409: { description: 'Ya existe un canal con ese nombre en el workspace', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    500: { $ref: '#/components/responses/InternalError' },
+                    503: { $ref: '#/components/responses/ServiceUnavailable' }
+                }
+            },
+            delete: {
+                tags: ['Channels'],
+                summary: 'Eliminar un canal',
+                description: 'Elimina el canal del workspace. Requiere rol owner o admin.',
+                security: [{ bearerAuth: [] }],
+                parameters: [
+                    { $ref: '#/components/parameters/workspace_id' },
+                    { $ref: '#/components/parameters/channel_id' }
+                ],
+                responses: {
+                    200: {
+                        description: 'Canal eliminado correctamente',
+                        content: {
+                            'application/json': {
+                                schema: {
+                                    type: 'object',
+                                    properties: {
+                                        ok: { type: 'boolean', example: true },
+                                        status: { type: 'integer', example: 200 },
+                                        message: { type: 'string', example: 'Canal eliminado correctamente' },
+                                        data: {
+                                            type: 'object',
+                                            properties: {
+                                                channel_deleted: { $ref: '#/components/schemas/Channel' }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    400: { description: 'channel_id invalido', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    401: { description: 'Auth token invalido o expirado', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    403: { description: 'Sin membresia o sin permisos (se requiere owner/admin)', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    404: { description: 'Canal o workspace no encontrado', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    500: { $ref: '#/components/responses/InternalError' },
+                    503: { $ref: '#/components/responses/ServiceUnavailable' }
+                }
+            }
+        },
+
+        '/api/auth/me': {
+            get: {
+                tags: ['Auth'],
+                summary: 'Obtener los datos del usuario autenticado',
+                description: 'Devuelve `id`, `name` y `email` leidos del JWT validado.',
+                security: [{ bearerAuth: [] }],
+                responses: {
+                    200: {
+                        description: 'Usuario autenticado',
+                        content: {
+                            'application/json': {
+                                schema: {
+                                    type: 'object',
+                                    properties: {
+                                        ok: { type: 'boolean', example: true },
+                                        status: { type: 'integer', example: 200 },
+                                        message: { type: 'string', example: 'Usuario autenticado correctamente' },
+                                        data: {
+                                            type: 'object',
+                                            properties: {
+                                                user: {
+                                                    type: 'object',
+                                                    properties: {
+                                                        id: { type: 'string', example: '6aabff9a190ff6061955c889' },
+                                                        name: { type: 'string', example: 'maria' },
+                                                        email: { type: 'string', example: 'maria@mail.com' }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    400: { description: 'Header de autorizacion ausente o malformado', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    401: { description: 'Auth token invalido o expirado', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    500: { $ref: '#/components/responses/InternalError' },
+                    503: { $ref: '#/components/responses/ServiceUnavailable' }
+                }
+            }
+        },
+
+        /* ============================================================
+        DIRECT MESSAGES
+        ============================================================ */
+
+        '/api/workspaces/{workspace_id}/direct-messages': {
+            get: {
+                tags: ['DirectMessages'],
+                summary: 'Obtener el resumen de conversaciones del usuario',
+                description: `
+Devuelve una entrada por cada persona con la que el usuario autenticado intercambio mensajes en este workspace,
+con el ultimo mensaje y la cantidad total.
+                `,
+                security: [{ bearerAuth: [] }],
+                parameters: [{ $ref: '#/components/parameters/workspace_id' }],
+                responses: {
+                    200: {
+                        description: 'Conversaciones obtenidas correctamente',
+                        content: {
+                            'application/json': {
+                                schema: {
+                                    type: 'object',
+                                    properties: {
+                                        ok: { type: 'boolean', example: true },
+                                        status: { type: 'integer', example: 200 },
+                                        message: { type: 'string', example: 'Conversaciones obtenidas correctamente' },
+                                        data: {
+                                            type: 'object',
+                                            properties: {
+                                                conversations: {
+                                                    type: 'array',
+                                                    items: { $ref: '#/components/schemas/ConversationSummary' }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    400: { description: 'Header/workspace invalidos', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    401: { description: 'Auth token invalido o expirado', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    403: { description: 'El usuario no es miembro del workspace', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    404: { description: 'Workspace no encontrado', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    500: { $ref: '#/components/responses/InternalError' },
+                    503: { $ref: '#/components/responses/ServiceUnavailable' }
+                }
+            }
+        },
+
+        '/api/workspaces/{workspace_id}/direct-messages/{receiver_id}': {
+            get: {
+                tags: ['DirectMessages'],
+                summary: 'Obtener la conversacion con un miembro',
+                description: 'Devuelve todos los mensajes entre el usuario autenticado y `receiver_id` dentro del workspace.',
+                security: [{ bearerAuth: [] }],
+                parameters: [
+                    { $ref: '#/components/parameters/workspace_id' },
+                    { name: 'receiver_id', in: 'path', required: true, description: 'ObjectId del usuario destinatario', schema: { type: 'string', example: '6aabff9a190ff6061955c890' } }
+                ],
+                responses: {
+                    200: {
+                        description: 'Mensajes obtenidos correctamente',
+                        content: {
+                            'application/json': {
+                                schema: {
+                                    type: 'object',
+                                    properties: {
+                                        ok: { type: 'boolean', example: true },
+                                        status: { type: 'integer', example: 200 },
+                                        message: { type: 'string', example: 'Mensajes obtenidos correctamente' },
+                                        data: {
+                                            type: 'object',
+                                            properties: {
+                                                messages: { type: 'array', items: { $ref: '#/components/schemas/DirectMessage' } }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    400: { description: 'receiver_id invalido', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    401: { description: 'Auth token invalido o expirado', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    403: { description: 'El usuario no es miembro del workspace', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    404: { description: 'Workspace o destinatario no encontrado', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    500: { $ref: '#/components/responses/InternalError' },
+                    503: { $ref: '#/components/responses/ServiceUnavailable' }
+                }
+            },
+            post: {
+                tags: ['DirectMessages'],
+                summary: 'Enviar un mensaje directo',
+                description: `
+Persiste el mensaje en MongoDB. El destinatario debe ser miembro del workspace y no puede ser el propio usuario.
+
+**Entrada (body JSON):** \`content\` (requerido, maximo 2000 caracteres).
+                `,
+                security: [{ bearerAuth: [] }],
+                parameters: [
+                    { $ref: '#/components/parameters/workspace_id' },
+                    { name: 'receiver_id', in: 'path', required: true, description: 'ObjectId del usuario destinatario', schema: { type: 'string', example: '6aabff9a190ff6061955c890' } }
+                ],
+                requestBody: {
+                    required: true,
+                    content: {
+                        'application/json': {
+                            schema: {
+                                type: 'object',
+                                properties: {
+                                    content: { type: 'string', example: 'Hola, ¿vemos el proyecto?', maxLength: 2000 }
+                                },
+                                required: ['content']
+                            }
+                        }
+                    }
+                },
+                responses: {
+                    201: {
+                        description: 'Mensaje enviado correctamente',
+                        content: {
+                            'application/json': {
+                                schema: {
+                                    type: 'object',
+                                    properties: {
+                                        ok: { type: 'boolean', example: true },
+                                        status: { type: 'integer', example: 201 },
+                                        message: { type: 'string', example: 'Mensaje enviado correctamente' },
+                                        data: {
+                                            type: 'object',
+                                            properties: {
+                                                message_created: { $ref: '#/components/schemas/DirectMessage' }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    400: { description: 'Contenido ausente/vacio, receiver_id invalido o destinatario igual al emisor', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    401: { description: 'Auth token invalido o expirado', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    403: { description: 'El usuario no es miembro del workspace', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
+                    404: { description: 'Workspace o destinatario no encontrado', content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } } },
                     500: { $ref: '#/components/responses/InternalError' },
                     503: { $ref: '#/components/responses/ServiceUnavailable' }
                 }

@@ -406,6 +406,7 @@
   flex-direction: column;
   justify-content: flex-start;
   padding-top: 52px; /* baja el header completo (logo + crear cuenta) */
+  overflow-x: hidden; /* el titulo full-bleed no debe generar scroll horizontal */
   overflow-y: auto; /* permite scrollear si el contenido no entra */
 }
 
@@ -540,6 +541,7 @@
   line-height: 56px;
   letter-spacing: -0.25px;
   margin-bottom: 24px; /* mas aire entre el titulo y el subtitulo */
+  white-space: normal; /* si no entra en una linea, fluye sin desbordar */
 }
 
 .form-card--register .form-subtitle {
@@ -547,7 +549,7 @@
   line-height: 27px;
   color: #454245;
   margin-bottom: 42px; /* mas aire antes del primer campo (Nombre y apellido) */
-  white-space: nowrap; /* el texto siempre en una sola linea */
+  white-space: normal; /* el texto puede fluir en varias lineas sin desbordar */
 }
 
 /* Slack usa una columna de 700px para titulo/subtitulo, pero el formulario
@@ -633,6 +635,75 @@
   .form-card {
     width: 100%;
   }
+
+  /* Con el card a todo el ancho el contenido puede superar el alto de la
+     pantalla: dejamos de recortar y permitimos el scroll vertical. */
+  .form-screen {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-y: auto;
+  }
+
+  /* Titulos: permitimos que fluyan a varias lineas (antes iban en una sola). */
+  .form-title,
+  .form-card--login .form-title,
+  .form-card--register .form-title {
+    white-space: normal;
+    width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+    font-size: clamp(30px, 7vw, 48px);
+    line-height: 1.15;
+  }
+
+  .form-card--register .form-subtitle {
+    white-space: normal;
+  }
+
+  /* El formulario y los botones sociales ya no se salen del ancho del card. */
+  .form-card--login .form-field__input--pill,
+  .form-card--login .form-btn--violet,
+  .form-card--login .social-buttons {
+    max-width: 100%;
+    width: 100%;
+  }
+
+  /* En register los botones siguen alineados con los campos (400px). */
+  .form-card--register .social-buttons {
+    width: 100%;
+    max-width: 400px;
+  }
+
+  .form-card--login .social-button {
+    padding: 0 16px;
+    font-size: 16px;
+  }
+
+  /* Los divisores grandes (52px) quedan mas cerca en pantallas chicas. */
+  .form-divider,
+  .social-buttons {
+    margin-top: 24px;
+  }
+}
+
+/* Login: header apilado para que "Crear una cuenta" no se encime con el logo. */
+@media (max-width: 620px) {
+  .form-screen--login {
+    padding-top: 28px;
+  }
+
+  .login-header {
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .login-header__signup {
+    position: static;
+    text-align: center;
+    padding: 0 8px;
+  }
 }
 
 @media (max-width: 480px) {
@@ -645,9 +716,59 @@
     border-radius: 14px;
   }
 
-  /* El titulo se escribe en una sola linea, en pantallas pequeñas se escala
-     para que quepa sin desbordar el card (mantiene la misma linea). */
-  .form-title {
-    font-size: 7vw;
+  .form-card--login .form-title,
+  .form-card--register .form-title {
+    font-size: clamp(26px, 8.5vw, 34px);
+    line-height: 1.2;
+    margin-bottom: 14px;
+  }
+
+  .form-subtitle,
+  .form-card--register .form-subtitle {
+    font-size: 15px;
+    line-height: 1.45;
+    margin-bottom: 22px;
+  }
+
+  .form-card--register .form-logo {
+    margin-top: 4px;
+    margin-bottom: 22px;
+    height: 26px;
+  }
+
+  .form-card--login .form-field__input--pill {
+    height: 48px;
+    font-size: 16px; /* evita zoom automatico en iOS */
+  }
+
+  .form-card--login .form-btn--violet {
+    height: 48px;
+    min-height: 48px;
+    font-size: 16px;
+  }
+
+  .form-card--login .social-button,
+  .form-card--register .social-button {
+    padding: 0 10px;
+    font-size: 15px;
+    height: 42px;
+  }
+
+  .form-divider {
+    gap: 10px;
+  }
+
+  .form-card--login .form-divider__line {
+    width: 64px;
+  }
+
+  /* Emails/contrasenas largas en el subtitulo del paso de contrasena. */
+  .form-card--login .form-subtitle {
+    overflow-wrap: anywhere;
+  }
+
+  .already-using,
+  .form-card--login .already-using {
+    font-size: 15px;
   }
 }

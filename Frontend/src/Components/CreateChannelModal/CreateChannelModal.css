@@ -1,0 +1,141 @@
+/* Modal para crear canales, por encima de la pantalla del workspace */
+
+.channel-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background-color: rgba(0, 0, 0, 0.55);
+}
+
+.channel-modal {
+  width: 100%;
+  max-width: 440px;
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  border-radius: 10px;
+  background-color: #FFFFFF;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+}
+
+.channel-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 22px 12px;
+  border-bottom: 1px solid #E2E2E2;
+}
+
+.channel-modal-title {
+  color: #1D1C1D;
+  font-size: 20px;
+  font-weight: 800;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.channel-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #616061;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.channel-modal-close:hover {
+  background-color: #F2F2F2;
+  color: #1D1C1D;
+}
+
+.channel-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 22px 22px;
+}
+
+.channel-modal-description {
+  color: #616061;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.channel-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.channel-modal-cancel {
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid #DDDDDD;
+  border-radius: 4px;
+  background-color: #FFFFFF;
+  color: #1D1C1D;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.channel-modal-cancel:hover:not(:disabled) {
+  background-color: #F8F8F8;
+}
+
+.channel-modal-cancel:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ---------- Responsive (pantallas pequeñas) ---------- */
+
+@media (max-width: 560px) {
+  .channel-modal-overlay {
+    padding: 10px;
+  }
+
+  .channel-modal {
+    max-height: calc(100dvh - 20px);
+    border-radius: 8px;
+  }
+
+  .channel-modal-header {
+    padding: 16px 16px 10px;
+  }
+
+  .channel-modal-title {
+    font-size: 18px;
+  }
+
+  .channel-modal-form {
+    padding: 16px 16px 20px;
+  }
+
+  .channel-modal-description {
+    font-size: 13.5px;
+  }
+
+  /* Los botones de accion se apilan y ocupan todo el ancho. */
+  .channel-modal-actions {
+    flex-wrap: wrap;
+  }
+
+  .channel-modal-actions > * {
+    flex: 1 1 100%;
+  }
+}

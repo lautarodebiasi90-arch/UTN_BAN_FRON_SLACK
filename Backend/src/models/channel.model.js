@@ -5,10 +5,13 @@ const channelSchema = new mongoose.Schema(
     {
         nombre: {
             type: String,
-            required: true
+            required: true,
+            trim: true,
+            maxlength: 80
         },
         descripcion: {
             type: String,
+            trim: true,
             maxlength: 1000
         },
         fk_id_espacio_trabajo: {

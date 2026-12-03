@@ -1,0 +1,301 @@
+/* Pagina de seleccion de espacios de trabajo, inspirada en Slack from Salesforce */
+
+.home-screen {
+  height: 100vh;
+  height: 100dvh;
+  background-color: #FFFFFF;
+  overflow: hidden;
+}
+
+.home-hero {
+  height: 550px;
+  background-color: #491A54;
+  color: #FFFFFF;
+  text-align: center;
+  padding-top: 0;
+  /* Borde inferior en forma de panza */
+  border-radius: 0 0 50% 50% / 0 0 180px 180px;
+}
+
+.home-logo {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 9px;
+  line-height: 1;
+  padding-top: 18px;
+}
+
+.c-slacklogo--white {
+  width: 100px;
+  height: 38px;
+  display: block;
+  object-fit: contain;
+}
+
+.home-hero h1 {
+  font-size: 36px;
+  font-weight: 800;
+  margin-top: 4px;
+}
+
+.home-wave {
+  display: inline-block;
+  width: 64px;
+  height: 68px;
+  object-fit: contain;
+  vertical-align: middle;
+}
+
+.home-hero p {
+  font-size: 18px;
+  font-weight: 400;
+  margin-top: 9px;
+}
+
+.home-content {
+  position: relative;
+  left: 5px;
+  max-width: 1250px;
+  margin: -290px auto 0;
+  padding: 0 0 80px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 480px;
+  gap: 43px;
+  align-items: start;
+}
+
+.home-column {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.home-column-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 700;
+  margin: 0 0 10px 30px;
+}
+
+.home-column-label--with-icon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 0;
+}
+
+.workspace-icon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+/* Tarjeta de Slack, un poco mas grande para que traspase la curva del fondo */
+.invite-card {
+  box-sizing: border-box;
+  width: 480px;
+  height: 248px;
+  padding: 26px 26px 24px;
+  background-color: #FFFFFF;
+  border-radius: 9px;
+  box-shadow: 0 2px 4px rgba(74, 26, 84, 0.2);
+}
+
+.invite-card h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 28px;
+  color: #1D1C1D;
+}
+
+.invite-card-body {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.invite-card p {
+  margin: 0;
+  font-size: 18px;
+  line-height: 34px;
+  color: #454245;
+}
+
+.invite-card-line {
+  display: block;
+}
+
+.invite-card-emoji {
+  flex: 0 0 auto;
+  width: 80px;
+  height: 82px;
+  object-fit: contain;
+}
+
+.invite-card button {
+  display: block;
+  height: 50px;
+  margin-top: 28px;
+  margin-right: auto;
+  padding: 0 21px;
+  background-color: #FFFFFF;
+  border: 1px solid #E4E4E4;
+  border-radius: 5px;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  color: #1D1C1D;
+  cursor: pointer;
+}
+
+.invite-card button:hover {
+  background-color: #F6EEF8;
+}
+
+@media (max-width: 1400px) {
+  .home-content {
+    max-width: 100%;
+    padding: 0 24px 80px;
+    grid-template-columns: minmax(0, 1fr) 480px;
+    gap: 28px;
+  }
+}
+
+@media (max-width: 1000px) {
+  /* En una sola columna el contenido es mas alto: permitimos scroll vertical. */
+  .home-screen {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .home-content {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 760px;
+    padding: 0 24px 80px;
+  }
+
+  .home-column:nth-child(2) {
+    margin-bottom: 60px;
+  }
+
+  /* La segunda columna queda debajo del hero violeta: su label debe ser oscuro. */
+  .home-column:nth-child(2) .home-column-label {
+    color: #1D1C1D;
+  }
+}
+
+@media (max-width: 560px) {
+  /* La pantalla deja de recortar: el contenido pasa a fluir con scroll vertical. */
+  .home-screen {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .home-hero {
+    height: 280px;
+    padding: 16px 16px 0;
+  }
+
+  .home-hero h1 {
+    font-size: 26px;
+    margin-top: 24px;
+  }
+
+  .home-hero p {
+    font-size: 15px;
+  }
+
+  .home-content {
+    left: 0;
+    margin-top: -50px;
+    padding: 0 16px 60px;
+  }
+
+  .home-column-label {
+    margin-left: 0;
+  }
+
+  /* La tarjeta deja de tener ancho/alto fijos para no desbordar el viewport. */
+  .invite-card {
+    width: 100%;
+    height: auto;
+    padding: 20px;
+  }
+
+  .invite-card h3 {
+    font-size: 18px;
+  }
+
+  .invite-card-body {
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .invite-card p {
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .invite-card-emoji {
+    width: 60px;
+    height: 62px;
+  }
+
+  .invite-card button {
+    height: 44px;
+    margin-top: 20px;
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 400px) {
+  .home-hero {
+    height: 250px;
+    padding: 14px 12px 0;
+  }
+
+  .c-slacklogo--white {
+    width: 84px;
+    height: 32px;
+  }
+
+  .home-hero h1 {
+    font-size: 22px;
+    margin-top: 18px;
+  }
+
+  .home-wave {
+    width: 42px;
+    height: 46px;
+  }
+
+  .home-hero p {
+    font-size: 14px;
+  }
+
+  .home-content {
+    padding: 0 12px 48px;
+  }
+
+  .invite-card {
+    padding: 16px;
+  }
+
+  .invite-card-emoji {
+    width: 48px;
+    height: 50px;
+  }
+}

@@ -15,13 +15,15 @@ function useRequest (){
     async function sendRequest (requestFn) {
         try{
             setLoading(true)
-            const response = await requestFn()
-            setResponse(response)
+            const request_result = await requestFn()
+            setResponse(request_result)
             setError(null)
+            return request_result
         }
         catch(error){
             setResponse(null)
             setError(error.message)
+            return null
         }
         finally{
             setLoading(false)

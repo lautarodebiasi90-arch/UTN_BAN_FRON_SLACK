@@ -4,6 +4,7 @@ import workspace_repository from '../repositories/workspace.repository.js'
 import member_repository from '../repositories/member.repository.js'
 import authMiddleware from '../middlewares/auth.middleware.js'
 import channel_router from './channels.router.js'
+import direct_message_router from './directMessages.router.js'
 import ServerError from '../utils/error.util.js'
 import workspaceMiddleware from '../middlewares/workspace.middleware.js'
 
@@ -138,10 +139,15 @@ Tarea:
     - Verifica que el invitation_token sea valido y edita la membersia para marcar que lo acepto
 */
 
-/* workspace_router.use(
-    '/:workspace_id/channels', 
+workspace_router.use(
+    '/:workspace_id/channels',
     channel_router
-) */
+)
+
+workspace_router.use(
+    '/:workspace_id/direct-messages',
+    direct_message_router
+)
 
 export default workspace_router
 
@@ -223,7 +229,10 @@ workspace_router.post(
             message: "Miembro invitado correctamente",
             status: 200,
             data: {
-                member_invited: await member_repository.inviteMember(workspace_id, email, role)
+                member_invited: await member_repository.inviteMember(workspace_id, email, role, {
+                    inviter_name: request.user?.name,
+                    workspace_name: request.workspace?.nombre
+                })
             }
         })
     }

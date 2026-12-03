@@ -1,0 +1,532 @@
+/* Modal para invitar personas al espacio de trabajo (estilo Slack) */
+
+.invite-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background-color: rgba(0, 0, 0, 0.55);
+}
+
+.invite-modal {
+  width: 100%;
+  max-width: 560px;
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  border-radius: 10px;
+  background-color: #FFFFFF;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+}
+
+.invite-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 24px 12px;
+}
+
+.invite-modal-title {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: #1D1C1D;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.invite-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #616061;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.invite-modal-close:hover {
+  background-color: #F2F2F2;
+  color: #1D1C1D;
+}
+
+.invite-modal-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0 24px;
+  border-bottom: 1px solid #EAEAEA;
+}
+
+.invite-modal-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 8px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #454245;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.invite-modal-tab:hover {
+  color: #1D1C1D;
+}
+
+.invite-modal-tab--active {
+  border-bottom-color: #611F69;
+  color: #1D1C1D;
+}
+
+.invite-modal-tab svg {
+  width: 16px;
+  height: 16px;
+}
+
+.invite-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 24px 22px;
+}
+
+.invite-label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.invite-field-label {
+  color: #1D1C1D;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.invite-field-optional {
+  font-weight: 400;
+  color: #454245;
+}
+
+.invite-google-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #1264A3;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.invite-google-btn:hover {
+  text-decoration: underline;
+}
+
+.invite-google-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.invite-emails-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
+  gap: 6px;
+  min-height: 82px;
+  padding: 10px 12px;
+  border: 1.5px solid #1D9BD1;
+  border-radius: 8px;
+  background-color: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(29, 155, 209, 0.22);
+  cursor: text;
+}
+
+.invite-emails-box--error {
+  border-color: #E01E5A;
+  box-shadow: 0 0 0 3px rgba(224, 30, 90, 0.16);
+}
+
+.invite-email-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid #D8E7F3;
+  border-radius: 5px;
+  background-color: #EDF6FC;
+  color: #1D1C1D;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.invite-email-chip button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #616061;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.invite-email-chip button:hover {
+  background-color: rgba(0, 0, 0, 0.08);
+  color: #1D1C1D;
+}
+
+.invite-emails-input {
+  flex: 1;
+  min-width: 220px;
+  height: 26px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #1D1C1D;
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.invite-emails-input::placeholder {
+  color: #616061;
+}
+
+.invite-subaction-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -6px;
+}
+
+.invite-link-btn {
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: #1264A3;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.invite-link-btn:hover {
+  text-decoration: underline;
+}
+
+.invite-role-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #E5E5E5;
+  border-radius: 8px;
+  background-color: #FAFAFA;
+}
+
+.invite-role-panel label {
+  color: #1D1C1D;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.invite-role-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.invite-role-pill {
+  padding: 5px 10px;
+  border: 1px solid #D0D0D0;
+  border-radius: 6px;
+  background-color: #FFFFFF;
+  color: #454245;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.invite-role-pill--active {
+  border-color: #611F69;
+  background-color: #F6EFF7;
+  color: #4A154B;
+}
+
+.invite-role-hint {
+  margin: 0;
+  color: #616061;
+  font-size: 12px;
+}
+
+.invite-channels-field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.invite-selected-channels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.invite-channel-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid #C8C8C8;
+  border-radius: 8px;
+  background-color: #FFFFFF;
+  color: #1D1C1D;
+  font-family: inherit;
+  font-size: 13.5px;
+}
+
+.invite-channel-input:focus {
+  border-color: #1D9BD1;
+  outline: 0;
+}
+
+.invite-channel-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 15;
+  max-height: 160px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid #DCDCDC;
+  border-radius: 8px;
+  background-color: #FFFFFF;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+
+.invite-channel-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #1D1C1D;
+  font-family: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.invite-channel-option:hover {
+  background-color: #F4F4F4;
+}
+
+.invite-channel-option--selected {
+  background-color: #EDF6FC;
+  color: #1264A3;
+  font-weight: 700;
+}
+
+.invite-channel-empty {
+  margin: 0;
+  padding: 8px 10px;
+  color: #616061;
+  font-size: 12.5px;
+}
+
+.invite-feedback {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.invite-feedback--error {
+  border: 1px solid #F3B7C7;
+  background-color: #FDEFF3;
+  color: #B3123F;
+}
+
+.invite-feedback--success {
+  border: 1px solid #A7E3C6;
+  background-color: #EBF9F1;
+  color: #1D6E4B;
+}
+
+.invite-feedback--info {
+  border: 1px solid #C8E0F4;
+  background-color: #EDF5FC;
+  color: #1264A3;
+}
+
+.invite-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.invite-send-btn {
+  min-width: 78px;
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 6px;
+  background-color: #007A5A;
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.invite-send-btn:hover:not(:disabled) {
+  background-color: #00644A;
+}
+
+.invite-send-btn:disabled {
+  background-color: #EAEAEA;
+  color: #616061;
+  cursor: not-allowed;
+}
+
+.invite-link-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #E5E5E5;
+  border-radius: 8px;
+  background-color: #FAFAFA;
+}
+
+.invite-link-card p {
+  margin: 0;
+  color: #454245;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.invite-link-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.invite-link-box input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #CCCCCC;
+  border-radius: 6px;
+  background-color: #FFFFFF;
+  color: #1D1C1D;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.invite-copy-btn {
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 6px;
+  background-color: #007A5A;
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.invite-copy-btn:hover {
+  background-color: #00644A;
+}
+
+/* ---------- Responsive (pantallas pequeñas) ---------- */
+
+@media (max-width: 560px) {
+  .invite-modal-overlay {
+    padding: 10px;
+  }
+
+  .invite-modal {
+    max-height: calc(100dvh - 20px);
+    border-radius: 8px;
+  }
+
+  .invite-modal-header {
+    padding: 16px 16px 10px;
+  }
+
+  .invite-modal-title {
+    font-size: 18px;
+  }
+
+  .invite-modal-tabs {
+    padding: 0 16px;
+  }
+
+  .invite-modal-tab {
+    padding: 10px 4px;
+    font-size: 12.5px;
+  }
+
+  .invite-modal-body {
+    padding: 14px 16px 18px;
+  }
+
+  /* El input de emails puede encogerse dentro de la caja de chips. */
+  .invite-emails-input {
+    min-width: 0;
+  }
+
+  .invite-modal-footer {
+    flex-wrap: wrap;
+  }
+
+  /* El enlace de invitacion se apila para que el boton no desborde. */
+  .invite-link-box {
+    flex-wrap: wrap;
+  }
+
+  .invite-link-box input {
+    flex-basis: 100%;
+  }
+
+  .invite-copy-btn {
+    width: 100%;
+  }
+}
