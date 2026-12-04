@@ -1,4 +1,4 @@
-const API_URL = import.meta.env.VITE_APP_URL_BACKEND
+import API_URL from './apiConfig'
 
 const CHANNELS_URL = (workspace_id) => API_URL + '/api/workspaces/' + workspace_id + '/channels'
 

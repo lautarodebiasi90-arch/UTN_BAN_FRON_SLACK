@@ -1,4 +1,4 @@
-const API_URL = import.meta.env.VITE_APP_URL_BACKEND
+import API_URL from './apiConfig'
 
 export async function getAllWorkspaces(){
     const auth_token = localStorage.getItem('auth_token')
