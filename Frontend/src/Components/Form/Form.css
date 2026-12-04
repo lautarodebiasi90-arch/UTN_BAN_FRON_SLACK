@@ -6,22 +6,25 @@
 /* ---------- Layout de pantalla (fondo + tarjeta centrada) ---------- */
 
 .form-screen {
-  height: 100vh; /* exactamente el alto de la pantalla: sin scroll vertical */
+  /* min-height (no height) para que la pantalla crezca si el contenido
+     es mas alto que la ventana: asi nunca se recortan el logo de arriba
+     ni el pie "Ya estas usando Slack?" de abajo. */
+  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px 16px;
   background-color: var(--surface);
-  overflow: hidden; /* el contenido compacto entra solo; si no entra, se recorta en vez de scrollear */
+  overflow-x: hidden;
 }
 
-/* En pantallas MUY bajas no ocultamos el contenido: se permite
-   scrollear para no perder los links del footer. */
+/* En pantallas MUY bajas el contenido sigue siendo accesible con scroll. */
 @media (max-height: 560px) {
   .form-screen {
     height: auto;
     min-height: 100vh;
-    overflow: auto;
+    overflow-y: auto;
   }
 }
 
@@ -629,6 +632,41 @@
 }
 
 /* ---------- Responsive (pantallas pequeñas) ---------- */
+
+/* Laptops / pantallas de poca altura: compactamos el registro para que el
+   logo de Slack y el pie "Ya estas usando Slack?" entren completos. */
+@media (max-height: 860px) and (min-width: 751px) {
+  .form-card--register .form-logo {
+    margin-top: 8px;
+    margin-bottom: 24px;
+  }
+
+  .form-card--register .form-title {
+    font-size: 44px;
+    line-height: 1.1;
+    margin-bottom: 12px;
+  }
+
+  .form-card--register .form-subtitle {
+    margin-bottom: 24px;
+  }
+
+  .form-card--register .form-stack {
+    gap: 14px;
+  }
+
+  .form-card--register .form-divider {
+    margin-top: 8px;
+  }
+
+  .form-card--register .social-buttons {
+    margin-top: 12px;
+  }
+
+  .form-card--register .already-using {
+    margin-top: 12px;
+  }
+}
 
 /* En pantallas de 750px para abajo el card del formulario vuelve a ocupar todo el ancho */
 @media (max-width: 750px) {
